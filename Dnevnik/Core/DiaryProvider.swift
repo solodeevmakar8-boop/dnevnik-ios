@@ -6,11 +6,15 @@ protocol DiaryProvider: Sendable {
 }
 
 enum DiaryError: LocalizedError {
-    case portalNotConfigured
+    case portalNotConfigured, meshMappingPending, sessionExpired
     var errorDescription: String? {
         switch self {
         case .portalNotConfigured:
             return "Подключение к порталу школы не настроено. Нужна реализация DiaryProvider под конкретный дневник (см. README, раздел «Реальный дневник»)."
+        case .meshMappingPending:
+            return "Вход в МЭШ выполнен. Разбор оценок и заданий включится после проверки структуры ответов: «Вид» → «Диагностика МЭШ» → «Поделиться»."
+        case .sessionExpired:
+            return "Сессия МЭШ истекла — выйдите и войдите заново."
         }
     }
 }
@@ -22,14 +26,23 @@ struct SchoolPortalProvider: DiaryProvider {
 }
 
 enum Session: String {
-    case signedOut, demo, gosuslugi
+    case signedOut, demo, mesh
 }
 
 enum ProviderRegistry {
     static func provider(for session: Session) -> DiaryProvider {
         switch session {
         case .demo: return DemoProvider()
-        case .gosuslugi, .signedOut: return SchoolPortalProvider()
+        case .mesh: return MeshProvider()
+        case .signedOut: return SchoolPortalProvider()
         }
+    }
+}
+
+/// MESH: login and transport are real; response mapping stays gated until response shapes are verified.
+struct MeshProvider: DiaryProvider {
+    func fetchSnapshot() async throws -> DiarySnapshot {
+        guard Keychain.get(MeshKeys.access) != nil else { throw DiaryError.sessionExpired }
+        throw DiaryError.meshMappingPending
     }
 }

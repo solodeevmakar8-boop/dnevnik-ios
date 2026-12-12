@@ -4,8 +4,7 @@ import SwiftUI
 struct LoginView: View {
     @EnvironmentObject var app: AppModel
     @EnvironmentObject var theme: ThemeStore
-    @State private var busy = false
-    @State private var message: String?
+    @State private var showMesh = false
 
     var body: some View {
         ZStack {
@@ -26,17 +25,15 @@ struct LoginView: View {
                 Spacer()
                 VStack(spacing: 12) {
                     Button {
-                        Task { await signIn() }
+                        showMesh = true
                     } label: {
                         HStack {
-                            if busy { ProgressView().tint(.white) }
-                            Text("Войти через Госуслуги").font(.headline)
+                            Text("Войти через Госуслуги (МЭШ)").font(.headline)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 16)
                         .foregroundStyle(.white)
                         .background(theme.accent.gradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
-                    .disabled(busy)
 
                     Button { app.startDemo() } label: {
                         Text("Попробовать демо").font(.headline)
@@ -45,25 +42,12 @@ struct LoginView: View {
                     }
                     .buttonStyle(.plain)
 
-                    if let message {
-                        Text(message).font(.footnote).foregroundStyle(.orange).multilineTextAlignment(.center)
-                    }
+                    Text("Откроется страница входа «Моей школы»: выбери там «Госуслуги».")
+                        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
             }
             .padding(24)
         }
-    }
-
-    private func signIn() async {
-        busy = true
-        defer { busy = false }
-        do {
-            try await app.signInWithGosuslugi()
-            message = nil
-        } catch AuthError.cancelled {
-            message = nil
-        } catch {
-            message = error.localizedDescription
-        }
+        .sheet(isPresented: $showMesh) { MeshLoginSheet() }
     }
 }

@@ -90,7 +90,10 @@ struct SettingsView: View {
                         LabeledContent("Ученик", value: s.student.fullName)
                         LabeledContent("Класс", value: s.student.className)
                     }
-                    LabeledContent("Источник", value: app.session == .demo ? "Демо-данные" : "Госуслуги")
+                    LabeledContent("Источник", value: app.session == .demo ? "Демо-данные" : "МЭШ")
+                    if app.session == .mesh {
+                        NavigationLink("Диагностика МЭШ") { MeshDiagnosticsView() }
+                    }
                     Button("Выйти", role: .destructive) { app.signOut() }
                 }
             }

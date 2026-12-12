@@ -1,6 +1,7 @@
 // Swift 5.10 / iOS 17 — app state: session, data, notifications toggle, homework completion
 import Foundation
 import SwiftUI
+import WebKit
 
 @MainActor
 final class AppModel: ObservableObject {
@@ -16,8 +17,6 @@ final class AppModel: ObservableObject {
     @Published private(set) var snapshot: DiarySnapshot?
     @Published private(set) var isLoading = false
     @Published private(set) var errorText: String?
-
-    private let auth = GosuslugiAuth()
 
     init() {
         let d = UserDefaults.standard
@@ -45,18 +44,21 @@ final class AppModel: ObservableObject {
         Task { await refresh() }
     }
 
-    /// Throws AuthError.notConfigured until EsiaConfig is filled in.
-    func signInWithGosuslugi() async throws {
-        try await auth.signIn()
-        session = .gosuslugi
-        await refresh()
+    func completeMeshLogin(access: String, refreshToken: String?) {
+        Keychain.set(access, for: MeshKeys.access)
+        if let refreshToken { Keychain.set(refreshToken, for: MeshKeys.refresh) }
+        session = .mesh
+        Task { await refresh() }
     }
 
     func signOut() {
         session = .signedOut
         snapshot = nil
         errorText = nil
-        Keychain.delete(GosuslugiAuth.tokenKey)
+        Keychain.delete(MeshKeys.access)
+        Keychain.delete(MeshKeys.refresh)
+        WKWebsiteDataStore.default().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(),
+                                                modifiedSince: .distantPast) {}
         UserDefaults.standard.removeObject(forKey: "grades.seen.v1")
     }
 
