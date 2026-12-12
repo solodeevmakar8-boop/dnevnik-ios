@@ -1,0 +1,75 @@
+// Swift 5.10 / iOS 17 — app state: session, data, notifications toggle, homework completion
+import Foundation
+import SwiftUI
+
+@MainActor
+final class AppModel: ObservableObject {
+    @Published var session: Session {
+        didSet { UserDefaults.standard.set(session.rawValue, forKey: "session") }
+    }
+    @Published var notificationsEnabled: Bool {
+        didSet { UserDefaults.standard.set(notificationsEnabled, forKey: "notifications.enabled") }
+    }
+    @Published var doneHomework: Set<String> {
+        didSet { UserDefaults.standard.set(Array(doneHomework), forKey: "homework.done") }
+    }
+    @Published private(set) var snapshot: DiarySnapshot?
+    @Published private(set) var isLoading = false
+    @Published private(set) var errorText: String?
+
+    private let auth = GosuslugiAuth()
+
+    init() {
+        let d = UserDefaults.standard
+        session = Session(rawValue: d.string(forKey: "session") ?? "") ?? .signedOut
+        notificationsEnabled = d.bool(forKey: "notifications.enabled")
+        doneHomework = Set(d.stringArray(forKey: "homework.done") ?? [])
+    }
+
+    func refresh() async {
+        guard session != .signedOut, !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let snap = try await ProviderRegistry.provider(for: session).fetchSnapshot()
+            snapshot = snap
+            errorText = nil
+            await GradeWatcher.process(snap, notify: notificationsEnabled)
+        } catch {
+            errorText = error.localizedDescription
+        }
+    }
+
+    func startDemo() {
+        session = .demo
+        Task { await refresh() }
+    }
+
+    /// Throws AuthError.notConfigured until EsiaConfig is filled in.
+    func signInWithGosuslugi() async throws {
+        try await auth.signIn()
+        session = .gosuslugi
+        await refresh()
+    }
+
+    func signOut() {
+        session = .signedOut
+        snapshot = nil
+        errorText = nil
+        Keychain.delete(GosuslugiAuth.tokenKey)
+        UserDefaults.standard.removeObject(forKey: "grades.seen.v1")
+    }
+
+    func enableNotifications() async -> Bool {
+        let granted = await Notifier.requestAuthorization()
+        notificationsEnabled = granted
+        if granted { BackgroundRefresher.schedule() }
+        return granted
+    }
+
+    /// Demo-only: creates a new grade and runs the real detect -> notify path.
+    func simulateNewGrade() async {
+        DemoProvider.injectGrade()
+        await refresh()
+    }
+}
