@@ -141,7 +141,10 @@ def main() -> None:
     art = next((a for a in arts if a["name"] == ARTIFACT_NAME), None)
     if art is None:
         sys.exit("Artifact not found.")
-    dl = s.get(art["archive_download_url"])
+    try:
+        dl = s.get(art["archive_download_url"])
+    except requests.exceptions.ConnectionError:
+        sys.exit(f"Build OK, artifact host unreachable from here. Get the IPA from https://github.com/{repo}/releases")
     if dl.status_code != 200:
         sys.exit(f"Artifact download failed: HTTP {dl.status_code}")
     with zipfile.ZipFile(io.BytesIO(dl.content)) as z:
