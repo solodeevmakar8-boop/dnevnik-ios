@@ -6,15 +6,13 @@ protocol DiaryProvider: Sendable {
 }
 
 enum DiaryError: LocalizedError {
-    case portalNotConfigured, meshMappingPending, sessionExpired
+    case portalNotConfigured, gounnMappingPending
     var errorDescription: String? {
         switch self {
         case .portalNotConfigured:
             return "Подключение к порталу школы не настроено. Нужна реализация DiaryProvider под конкретный дневник (см. README, раздел «Реальный дневник»)."
-        case .meshMappingPending:
-            return "Вход в МЭШ выполнен. Разбор оценок и заданий включится после проверки структуры ответов: «Вид» → «Диагностика МЭШ» → «Поделиться»."
-        case .sessionExpired:
-            return "Сессия МЭШ истекла — выйдите и войдите заново."
+        case .gounnMappingPending:
+            return "Вход в дневник НН выполнен. Разбор оценок включится после записи структуры сайта: «Вид» → «Запись структуры» → «Отчёт»."
         }
     }
 }
@@ -26,23 +24,21 @@ struct SchoolPortalProvider: DiaryProvider {
 }
 
 enum Session: String {
-    case signedOut, demo, mesh
+    case signedOut, demo, gounn
 }
 
 enum ProviderRegistry {
     static func provider(for session: Session) -> DiaryProvider {
         switch session {
         case .demo: return DemoProvider()
-        case .mesh: return MeshProvider()
+        case .gounn: return GounnProvider()
         case .signedOut: return SchoolPortalProvider()
         }
     }
 }
 
-/// MESH: login and transport are real; response mapping stays gated until response shapes are verified.
-struct MeshProvider: DiaryProvider {
-    func fetchSnapshot() async throws -> DiarySnapshot {
-        guard Keychain.get(MeshKeys.access) != nil else { throw DiaryError.sessionExpired }
-        throw DiaryError.meshMappingPending
-    }
+/// edu.gounn.ru: login is real (Gosuslugi in WKWebView); data mapping stays gated until the site's
+/// real requests/shapes are recorded. The mobile `apiv3` needs a devkey that is not available here.
+struct GounnProvider: DiaryProvider {
+    func fetchSnapshot() async throws -> DiarySnapshot { throw DiaryError.gounnMappingPending }
 }

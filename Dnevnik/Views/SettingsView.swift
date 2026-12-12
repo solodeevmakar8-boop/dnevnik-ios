@@ -90,9 +90,9 @@ struct SettingsView: View {
                         LabeledContent("Ученик", value: s.student.fullName)
                         LabeledContent("Класс", value: s.student.className)
                     }
-                    LabeledContent("Источник", value: app.session == .demo ? "Демо-данные" : "МЭШ")
-                    if app.session == .mesh {
-                        NavigationLink("Диагностика МЭШ") { MeshDiagnosticsView() }
+                    LabeledContent("Источник", value: app.session == .demo ? "Демо-данные" : "Дневник НН (edu.gounn.ru)")
+                    if app.session == .gounn {
+                        NavigationLink("Запись структуры") { GounnRecordScreen() }
                     }
                     Button("Выйти", role: .destructive) { app.signOut() }
                 }

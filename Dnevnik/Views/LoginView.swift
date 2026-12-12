@@ -4,7 +4,7 @@ import SwiftUI
 struct LoginView: View {
     @EnvironmentObject var app: AppModel
     @EnvironmentObject var theme: ThemeStore
-    @State private var showMesh = false
+    @State private var showLogin = false
 
     var body: some View {
         ZStack {
@@ -25,10 +25,10 @@ struct LoginView: View {
                 Spacer()
                 VStack(spacing: 12) {
                     Button {
-                        showMesh = true
+                        showLogin = true
                     } label: {
                         HStack {
-                            Text("Войти через Госуслуги (МЭШ)").font(.headline)
+                            Text("Войти через Госуслуги").font(.headline)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 16)
                         .foregroundStyle(.white)
@@ -42,12 +42,12 @@ struct LoginView: View {
                     }
                     .buttonStyle(.plain)
 
-                    Text("Откроется страница входа «Моей школы»: выбери там «Госуслуги».")
+                    Text("Откроется edu.gounn.ru (дневник Нижегородской области): войди через Госуслуги.")
                         .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
             }
             .padding(24)
         }
-        .sheet(isPresented: $showMesh) { MeshLoginSheet() }
+        .sheet(isPresented: $showLogin) { GounnLoginSheet() }
     }
 }

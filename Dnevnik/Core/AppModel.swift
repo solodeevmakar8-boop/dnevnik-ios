@@ -44,10 +44,9 @@ final class AppModel: ObservableObject {
         Task { await refresh() }
     }
 
-    func completeMeshLogin(access: String, refreshToken: String?) {
-        Keychain.set(access, for: MeshKeys.access)
-        if let refreshToken { Keychain.set(refreshToken, for: MeshKeys.refresh) }
-        session = .mesh
+    func completeGounnLogin() {
+        guard session != .gounn else { return }
+        session = .gounn
         Task { await refresh() }
     }
 
@@ -55,8 +54,6 @@ final class AppModel: ObservableObject {
         session = .signedOut
         snapshot = nil
         errorText = nil
-        Keychain.delete(MeshKeys.access)
-        Keychain.delete(MeshKeys.refresh)
         WKWebsiteDataStore.default().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(),
                                                 modifiedSince: .distantPast) {}
         UserDefaults.standard.removeObject(forKey: "grades.seen.v1")
